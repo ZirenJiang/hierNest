@@ -1,5 +1,6 @@
 
 
+#' @export
 plot.cv.sparsegl <- function(x, log_axis = c("xy", "x", "y", "none"),
                              sign.lambda = 1, ...) {
   rlang::check_dots_empty()

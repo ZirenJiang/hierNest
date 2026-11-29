@@ -134,8 +134,8 @@ SUBROUTINE sparse_four (bn,bs,ix,iy,gam,nobs,nvars,x,y,pf,pfl1,dfmax,pmax,nlam,&
         ENDIF
      ENDIF
      lama1 = al 
-     lama2 = al * alsparse1(l)
-     lama3 = al * alsparse2(l)
+     lama2 = al * alsparse1(MAX(1, MIN(l, nlam)))
+     lama3 = al * alsparse2(MAX(1, MIN(l, nlam)))
      ! This is the start of the algorithm, for a given lambda...
      CALL strong_rule (is_in_S_set, ga, pf, tlam) !uses s_set instead of e_set...
      ! --------- outer loop ---------------------------- !
@@ -211,37 +211,13 @@ SUBROUTINE sparse_four (bn,bs,ix,iy,gam,nobs,nvars,x,y,pf,pfl1,dfmax,pmax,nlam,&
               endix = iy(g)
               
               
-              ALLOCATE(theta_tilt (bs(g)))
-
-
-              startdrg=cn_s(g)
-              enddrg=cn_e(g)
-              theta_tilt=b(startix:endix)
-              !theta_tilt(1)= SIGN(b(startix)/b(startix), b(startix))-lama*pfl1(1)
-              theta_tilt(1)=0
-            	DO drginx =  startdrg, enddrg
-            		drgstartinx=drgix(drginx)
-            		drgendinx=drgiy(drginx)
-                theta_drg_norm= SQRT(DOT_PRODUCT(b(drgstartinx: drgendinx), b(drgstartinx: drgendinx)))
-                theta_tilt_start= drgstartinx- startix+1
-                theta_tilt_end= drgendinx- startix+1
-                
-                DO drginxsub = theta_tilt_start, theta_tilt_end
-                theta_tilt(drginxsub)= b(drginxsub+startix-1)*lama2*pfl1(drginxsub+startix-1)/ theta_drg_norm
-                ENDDO
-                !theta_tilt(theta_tilt_start: theta_tilt_end)= b(drgstartinx: drgendinx)/ theta_drg_norm
-            	ENDDO
-
-
               ALLOCATE(s(bs(g)))
               s = MATMUL(r, x(:,startix:endix)) / nobs
               vl(startix:endix) = s
-              CALL softthresh(s, lama3*pfl1(startix:endix)+  theta_tilt, bs(g))
-              
-              snorm = SQRT(DOT_PRODUCT(s,s))
+              CALL hier_block_stat(bs(g), s, pfl1(startix:endix), b(startix:endix), &
+                   lama2, lama3, pf(g), cn_s(g), cn_e(g), cn, drgix, drgiy, startix, snorm)
               ga(g) = snorm
               DEALLOCATE(s)
-              DEALLOCATE(theta_tilt)
            ENDIF
         ENDDO
         CALL kkt_check(is_in_E_set, violation, bn, ix, iy, vl, pf, pfl1, bs, lama1,&
@@ -431,8 +407,8 @@ SUBROUTINE spmat_four (bn,bs,ix,iy,gam,nobs,nvars,x,xidx,xcptr,nnz,y,pf,pfl1,&
         ENDIF
      ENDIF
      lama1 = al 
-     lama2 = al * alsparse1(1)
-     lama3 = al * alsparse2(1)
+     lama2 = al * alsparse1(MAX(1, MIN(l, nlam)))
+     lama3 = al * alsparse2(MAX(1, MIN(l, nlam)))
      ! This is the start of the algorithm, for a given lambda...
      CALL strong_rule (is_in_S_set, ga, pf, tlam) !uses s_set instead of e_set...
      ! --------- outer loop ---------------------------- !
@@ -509,42 +485,15 @@ SUBROUTINE spmat_four (bn,bs,ix,iy,gam,nobs,nvars,x,xidx,xcptr,nnz,y,pf,pfl1,&
               
               
               
-              ALLOCATE(theta_tilt (bs(g)))
-
-
-              startdrg=cn_s(g)
-              enddrg=cn_e(g)
-              theta_tilt=b(startix:endix)
-              !theta_tilt(1)= SIGN(b(startix)/b(startix), b(startix))-lama*pfl1(1)
-              theta_tilt(1)=0
-            	DO drginx =  startdrg, enddrg
-            		drgstartinx=drgix(drginx)
-            		drgendinx=drgiy(drginx)
-                theta_drg_norm= SQRT(DOT_PRODUCT(b(drgstartinx: drgendinx), b(drgstartinx: drgendinx)))
-                theta_tilt_start= drgstartinx- startix+1
-                theta_tilt_end= drgendinx- startix+1
-                
-                DO drginxsub = theta_tilt_start, theta_tilt_end
-                theta_tilt(drginxsub)= b(drginxsub+startix-1)*lama2*pfl1(drginxsub+startix-1)/ theta_drg_norm
-                ENDDO
-                !theta_tilt(theta_tilt_start: theta_tilt_end)= b(drgstartinx: drgendinx)/ theta_drg_norm
-            	ENDDO
-
-              
-              
-              
               ALLOCATE(s(bs(g)))
               s = 0.0D0
               CALL spatx(x, xidx, xcptr, nobs, nvars, nnz, r, s, startix, endix)
-              vl(startix:endix) = s / nobs
-              !CALL softthresh(s, lama*pfl1(startix:endix), bs(g))
-              CALL softthresh(s, lama3*pfl1(startix:endix)+  theta_tilt, bs(g))
-              
-              
-              snorm = SQRT(DOT_PRODUCT(s,s))
+              s = s / nobs
+              vl(startix:endix) = s
+              CALL hier_block_stat(bs(g), s, pfl1(startix:endix), b(startix:endix), &
+                   lama2, lama3, pf(g), cn_s(g), cn_e(g), cn, drgix, drgiy, startix, snorm)
               ga(g) = snorm
               DEALLOCATE(s)
-              DEALLOCATE(theta_tilt)
            ENDIF
         ENDDO
         CALL kkt_check(is_in_E_set, violation, bn, ix, iy, vl, pf, pfl1, bs, lama1,&

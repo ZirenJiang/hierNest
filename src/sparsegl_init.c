@@ -9,6 +9,9 @@
 
 #define FDEF(name){#name, (DL_FUNC) &F77_SUB(name), sizeof(name ## _t)/sizeof(name ## _t[0]), name ##_t}
 
+/* -------------------------------------------------------------------------- */
+/* sparse_four                                                                */
+/* -------------------------------------------------------------------------- */
 void F77_NAME(sparse_four)(
     int *bn,
     int *bs,
@@ -38,44 +41,60 @@ void F77_NAME(sparse_four)(
     int *npass,
     int *jerr,
     double *mse,
-    double *alsparse,
+    double *alsparse1,
+    double *alsparse2,
     double *lb,
-    double *ub
+    double *ub,
+    int *cn,
+    int *drgix,
+    int *drgiy,
+    int *cn_s,
+    int *cn_e
 );
 
 static R_NativePrimitiveArgType sparse_four_t[] = {
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP
+  INTSXP,   /* bn */
+  INTSXP,   /* bs */
+  INTSXP,   /* ix */
+  INTSXP,   /* iy */
+  REALSXP,  /* gam */
+  INTSXP,   /* nobs */
+  INTSXP,   /* nvars */
+  REALSXP,  /* x */
+  REALSXP,  /* y */
+  REALSXP,  /* pf */
+  REALSXP,  /* pfl1 */
+  INTSXP,   /* dfmax */
+  INTSXP,   /* pmax */
+  INTSXP,   /* nlam */
+  REALSXP,  /* flmin */
+  REALSXP,  /* ulam */
+  REALSXP,  /* eps */
+  INTSXP,   /* maxit */
+  INTSXP,   /* intr */
+  INTSXP,   /* nalam */
+  REALSXP,  /* b0 */
+  REALSXP,  /* beta */
+  INTSXP,   /* activeGroup */
+  INTSXP,   /* nbeta */
+  REALSXP,  /* alam */
+  INTSXP,   /* npass */
+  INTSXP,   /* jerr */
+  REALSXP,  /* mse */
+  REALSXP,  /* alsparse1 */
+  REALSXP,  /* alsparse2 */
+  REALSXP,  /* lb */
+  REALSXP,  /* ub */
+  INTSXP,   /* cn */
+  INTSXP,   /* drgix */
+  INTSXP,   /* drgiy */
+  INTSXP,   /* cn_s */
+  INTSXP    /* cn_e */
 };
+
+/* -------------------------------------------------------------------------- */
+/* spmat_four                                                                 */
+/* -------------------------------------------------------------------------- */
 void F77_NAME(spmat_four)(
     int *bn,
     int *bs,
@@ -108,47 +127,63 @@ void F77_NAME(spmat_four)(
     int *npass,
     int *jerr,
     double *mse,
-    double *alsparse,
+    double *alsparse1,
+    double *alsparse2,
     double *lb,
-    double *ub
+    double *ub,
+    int *cn,
+    int *drgix,
+    int *drgiy,
+    int *cn_s,
+    int *cn_e
 );
 
 static R_NativePrimitiveArgType spmat_four_t[] = {
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP
+  INTSXP,   /* bn */
+  INTSXP,   /* bs */
+  INTSXP,   /* ix */
+  INTSXP,   /* iy */
+  REALSXP,  /* gam */
+  INTSXP,   /* nobs */
+  INTSXP,   /* nvars */
+  REALSXP,  /* x */
+  INTSXP,   /* xidx */
+  INTSXP,   /* xcptr */
+  INTSXP,   /* nnz */
+  REALSXP,  /* y */
+  REALSXP,  /* pf */
+  REALSXP,  /* pfl1 */
+  INTSXP,   /* dfmax */
+  INTSXP,   /* pmax */
+  INTSXP,   /* nlam */
+  REALSXP,  /* flmin */
+  REALSXP,  /* ulam */
+  REALSXP,  /* eps */
+  INTSXP,   /* maxit */
+  INTSXP,   /* intr */
+  INTSXP,   /* nalam */
+  REALSXP,  /* b0 */
+  REALSXP,  /* beta */
+  INTSXP,   /* activeGroup */
+  INTSXP,   /* nbeta */
+  REALSXP,  /* alam */
+  INTSXP,   /* npass */
+  INTSXP,   /* jerr */
+  REALSXP,  /* mse */
+  REALSXP,  /* alsparse1 */
+  REALSXP,  /* alsparse2 */
+  REALSXP,  /* lb */
+  REALSXP,  /* ub */
+  INTSXP,   /* cn */
+  INTSXP,   /* drgix */
+  INTSXP,   /* drgiy */
+  INTSXP,   /* cn_s */
+  INTSXP    /* cn_e */
 };
+
+/* -------------------------------------------------------------------------- */
+/* log_sparse_four                                                            */
+/* -------------------------------------------------------------------------- */
 void F77_NAME(log_sparse_four)(
     int *bn,
     int *bs,
@@ -177,43 +212,59 @@ void F77_NAME(log_sparse_four)(
     double *alam,
     int *npass,
     int *jerr,
-    double *alsparse,
+    double *alsparse1,
+    double *alsparse2,
     double *lb,
-    double *ub
+    double *ub,
+    int *cn,
+    int *drgix,
+    int *drgiy,
+    int *cn_s,
+    int *cn_e
 );
 
 static R_NativePrimitiveArgType log_sparse_four_t[] = {
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP
+  INTSXP,   /* bn */
+  INTSXP,   /* bs */
+  INTSXP,   /* ix */
+  INTSXP,   /* iy */
+  REALSXP,  /* gam */
+  INTSXP,   /* nobs */
+  INTSXP,   /* nvars */
+  REALSXP,  /* x */
+  REALSXP,  /* y */
+  REALSXP,  /* pf */
+  REALSXP,  /* pfl1 */
+  INTSXP,   /* dfmax */
+  INTSXP,   /* pmax */
+  INTSXP,   /* nlam */
+  REALSXP,  /* flmin */
+  REALSXP,  /* ulam */
+  REALSXP,  /* eps */
+  INTSXP,   /* maxit */
+  INTSXP,   /* intr */
+  INTSXP,   /* nalam */
+  REALSXP,  /* b0 */
+  REALSXP,  /* beta */
+  INTSXP,   /* activeGroup */
+  INTSXP,   /* nbeta */
+  REALSXP,  /* alam */
+  INTSXP,   /* npass */
+  INTSXP,   /* jerr */
+  REALSXP,  /* alsparse1 */
+  REALSXP,  /* alsparse2 */
+  REALSXP,  /* lb */
+  REALSXP,  /* ub */
+  INTSXP,   /* cn */
+  INTSXP,   /* drgix */
+  INTSXP,   /* drgiy */
+  INTSXP,   /* cn_s */
+  INTSXP    /* cn_e */
 };
+
+/* -------------------------------------------------------------------------- */
+/* log_spmat_four                                                             */
+/* -------------------------------------------------------------------------- */
 void F77_NAME(log_spmat_four)(
     int *bn,
     int *bs,
@@ -245,48 +296,62 @@ void F77_NAME(log_spmat_four)(
     double *alam,
     int *npass,
     int *jerr,
-    double *alsparse,
+    double *alsparse1,
+    double *alsparse2,
     double *lb,
-    double *ub
+    double *ub,
+    int *cn,
+    int *drgix,
+    int *drgiy,
+    int *cn_s,
+    int *cn_e
 );
 
 static R_NativePrimitiveArgType log_spmat_four_t[] = {
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP
+  INTSXP,   /* bn */
+  INTSXP,   /* bs */
+  INTSXP,   /* ix */
+  INTSXP,   /* iy */
+  REALSXP,  /* gam */
+  INTSXP,   /* nobs */
+  INTSXP,   /* nvars */
+  REALSXP,  /* x */
+  INTSXP,   /* xidx */
+  INTSXP,   /* xcptr */
+  INTSXP,   /* nnz */
+  REALSXP,  /* y */
+  REALSXP,  /* pf */
+  REALSXP,  /* pfl1 */
+  INTSXP,   /* dfmax */
+  INTSXP,   /* pmax */
+  INTSXP,   /* nlam */
+  REALSXP,  /* flmin */
+  REALSXP,  /* ulam */
+  REALSXP,  /* eps */
+  INTSXP,   /* maxit */
+  INTSXP,   /* intr */
+  INTSXP,   /* nalam */
+  REALSXP,  /* b0 */
+  REALSXP,  /* beta */
+  INTSXP,   /* activeGroup */
+  INTSXP,   /* nbeta */
+  REALSXP,  /* alam */
+  INTSXP,   /* npass */
+  INTSXP,   /* jerr */
+  REALSXP,  /* alsparse1 */
+  REALSXP,  /* alsparse2 */
+  REALSXP,  /* lb */
+  REALSXP,  /* ub */
+  INTSXP,   /* cn */
+  INTSXP,   /* drgix */
+  INTSXP,   /* drgiy */
+  INTSXP,   /* cn_s */
+  INTSXP    /* cn_e */
 };
 
-
+/* -------------------------------------------------------------------------- */
+/* wsgl                                                                       */
+/* -------------------------------------------------------------------------- */
 void F77_NAME(wsgl)(
   int *bn,
   int *bs,
@@ -311,7 +376,8 @@ void F77_NAME(wsgl)(
   int *ni,
   int *npass,
   int *jerr,
-  double *alsparse,
+  double *alsparse1,
+  double *alsparse2,
   double *lb,
   double *ub,
   int *sset,
@@ -321,46 +387,52 @@ void F77_NAME(wsgl)(
   double *al0,
   int *findlambda,
   int *l,
-  int *me
+  int *me,
+  int *cn
 );
 
 static R_NativePrimitiveArgType wsgl_t[] = {
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP
+  INTSXP,   /* bn */
+  INTSXP,   /* bs */
+  INTSXP,   /* ix */
+  INTSXP,   /* iy */
+  REALSXP,  /* gam */
+  INTSXP,   /* nobs */
+  INTSXP,   /* nvars */
+  REALSXP,  /* x */
+  REALSXP,  /* r */
+  REALSXP,  /* pf */
+  REALSXP,  /* pfl1 */
+  INTSXP,   /* pmax */
+  REALSXP,  /* ulam */
+  REALSXP,  /* eps */
+  INTSXP,   /* maxit */
+  INTSXP,   /* intr */
+  REALSXP,  /* b0 */
+  REALSXP,  /* beta */
+  INTSXP,   /* activeGroup */
+  INTSXP,   /* activeGroupIndex */
+  INTSXP,   /* ni */
+  INTSXP,   /* npass */
+  INTSXP,   /* jerr */
+  REALSXP,  /* alsparse1 */
+  REALSXP,  /* alsparse2 */
+  REALSXP,  /* lb */
+  REALSXP,  /* ub */
+  INTSXP,   /* sset */
+  INTSXP,   /* eset */
+  REALSXP,  /* b0old */
+  REALSXP,  /* betaold */
+  REALSXP,  /* al0 */
+  INTSXP,   /* findlambda */
+  INTSXP,   /* l */
+  INTSXP,   /* me */
+  INTSXP    /* cn */
 };
 
+/* -------------------------------------------------------------------------- */
+/* spmat_wsgl                                                                 */
+/* -------------------------------------------------------------------------- */
 void F77_NAME(spmat_wsgl)(
   int *bn,
   int *bs,
@@ -388,7 +460,8 @@ void F77_NAME(spmat_wsgl)(
   int *ni,
   int *npass,
   int *jerr,
-  double *alsparse,
+  double *alsparse1,
+  double *alsparse2,
   double *lb,
   double *ub,
   int *sset,
@@ -398,47 +471,50 @@ void F77_NAME(spmat_wsgl)(
   double *al0,
   int *findlambda,
   int *l,
-  int *me
+  int *me,
+  int *cn
 );
 
 static R_NativePrimitiveArgType spmat_wsgl_t[] = {
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  REALSXP,
-  REALSXP,
-  REALSXP,
-  INTSXP,
-  INTSXP,
-  INTSXP
+  INTSXP,   /* bn */
+  INTSXP,   /* bs */
+  INTSXP,   /* ix */
+  INTSXP,   /* iy */
+  REALSXP,  /* gam */
+  INTSXP,   /* nobs */
+  INTSXP,   /* nvars */
+  REALSXP,  /* x */
+  INTSXP,   /* xidx */
+  INTSXP,   /* xcptr */
+  INTSXP,   /* nnz */
+  REALSXP,  /* r */
+  REALSXP,  /* pf */
+  REALSXP,  /* pfl1 */
+  INTSXP,   /* pmax */
+  REALSXP,  /* ulam */
+  REALSXP,  /* eps */
+  INTSXP,   /* maxit */
+  INTSXP,   /* intr */
+  REALSXP,  /* b0 */
+  REALSXP,  /* beta */
+  INTSXP,   /* activeGroup */
+  INTSXP,   /* activeGroupIndex */
+  INTSXP,   /* ni */
+  INTSXP,   /* npass */
+  INTSXP,   /* jerr */
+  REALSXP,  /* alsparse1 */
+  REALSXP,  /* alsparse2 */
+  REALSXP,  /* lb */
+  REALSXP,  /* ub */
+  INTSXP,   /* sset */
+  INTSXP,   /* eset */
+  REALSXP,  /* b0old */
+  REALSXP,  /* betaold */
+  REALSXP,  /* al0 */
+  INTSXP,   /* findlambda */
+  INTSXP,   /* l */
+  INTSXP,   /* me */
+  INTSXP    /* cn */
 };
 
 
@@ -458,4 +534,3 @@ void R_init_sparsegl(DllInfo *dll){
   R_registerRoutines(dll, NULL, NULL, fMethods, NULL);
   R_useDynamicSymbols(dll, FALSE);
 }
-

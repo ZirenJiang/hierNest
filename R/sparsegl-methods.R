@@ -19,6 +19,7 @@
 #'
 #' @method coef sparsegl
 
+#' @export
 coef.sparsegl <- function(object, s = NULL, ...) {
   rlang::check_dots_empty()
   b0 <- matrix(object$b0, nrow = 1)
@@ -84,6 +85,7 @@ coef.sparsegl <- function(object, s = NULL, ...) {
 #'
 #' @method predict sparsegl
 
+#' @export
 predict.sparsegl <- function(
     object, newx, s = NULL,
     type = c("link", "response", "coefficients", "nonzero", "class"),

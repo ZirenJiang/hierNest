@@ -5,6 +5,57 @@ MODULE sgl_subfuns
 
    CONTAINS
 
+   ! -----------------------------------------------------------------------
+   ! Screening / KKT statistic for one predictor block of the hierNest
+   ! penalty  lambda*pf*||theta||_2 + lambda*alpha1*pf*sum_M ||theta^M||_2
+   !          + lambda*alpha2*sum_i pfl1_i*|theta_i|
+   ! (the first element of the block, the common effect, carries no l1
+   ! penalty). On entry s holds the block gradient; on exit s holds the
+   ! thresholded gradient and snorm = ||s||_2, to be compared with
+   ! pf*lambda (KKT check) or pf*(2*lam_r - lam_{r-1}) (sequential strong
+   ! rule). Coordinates are first soft-thresholded at level lama3
+   ! (= lambda*alpha2); each sub-block is then either linearized at the
+   ! current nonzero coefficients (level lama2 = lambda*alpha1, using
+   ! absolute values) or, when the sub-block coefficients are all zero,
+   ! group-soft-thresholded exactly. This is well-defined for fully
+   ! inactive blocks, which the previous theta_tilt construction (0/0)
+   ! was not.
+   SUBROUTINE hier_block_stat(bsg, s, pfl1g, bg, lama2, lama3, pfg, &
+         startdrg, enddrg, cn, drgix, drgiy, startix, snorm)
+      IMPLICIT NONE
+      INTEGER, INTENT(in) :: bsg, startdrg, enddrg, cn, startix
+      INTEGER, INTENT(in) :: drgix(cn), drgiy(cn)
+      DOUBLE PRECISION, INTENT(inout) :: s(bsg)
+      DOUBLE PRECISION, INTENT(in) :: pfl1g(bsg), bg(bsg)
+      DOUBLE PRECISION, INTENT(in) :: lama2, lama3, pfg
+      DOUBLE PRECISION, INTENT(out) :: snorm
+      INTEGER :: i, j, i1, i2
+      DOUBLE PRECISION :: bnorm, gnorm
+      DO i = 2, bsg
+         s(i) = SIGN(MAX(ABS(s(i)) - lama3 * pfl1g(i), 0.0D0), s(i))
+      ENDDO
+      DO j = startdrg, enddrg
+         i1 = drgix(j) - startix + 1
+         i2 = drgiy(j) - startix + 1
+         bnorm = SQRT(DOT_PRODUCT(bg(i1:i2), bg(i1:i2)))
+         IF (bnorm > 0.0D0) THEN
+            DO i = i1, i2
+               s(i) = SIGN(MAX(ABS(s(i)) - lama2 * pfg * ABS(bg(i)) / bnorm, 0.0D0), s(i))
+            ENDDO
+         ELSE
+            gnorm = SQRT(DOT_PRODUCT(s(i1:i2), s(i1:i2)))
+            IF (gnorm > lama2 * pfg) THEN
+               s(i1:i2) = s(i1:i2) * (gnorm - lama2 * pfg) / gnorm
+            ELSE
+               s(i1:i2) = 0.0D0
+            ENDIF
+         ENDIF
+      ENDDO
+      snorm = SQRT(DOT_PRODUCT(s, s))
+      RETURN
+   END SUBROUTINE hier_block_stat
+
+
    SUBROUTINE strong_rule (is_in_E_set, ga, pf, tlam)
       IMPLICIT NONE
       INTEGER :: g, k
@@ -54,44 +105,16 @@ MODULE sgl_subfuns
          startix = ix(g)
          endix = iy(g)
          
-         ALLOCATE(theta_tilt (bs(g)))
-
-
-
-          startdrg=cn_s(g)
-        	enddrg=cn_e(g)
-        	theta_tilt=b(startix:endix)
-          !theta_tilt(1)= SIGN(b(startix)/b(startix), b(startix))-lama*pfl1(1)
-          theta_tilt(1)=0
-        	DO drginx =  startdrg, enddrg
-        		drgstartinx=drgix(drginx)
-        		drgendinx=drgiy(drginx)
-            theta_drg_norm= SQRT(DOT_PRODUCT(b(drgstartinx: drgendinx), b(drgstartinx: drgendinx)))
-            theta_tilt_start= drgstartinx- startix+1
-            theta_tilt_end= drgendinx- startix+1
-            
-            
-            DO drginxsub = theta_tilt_start, theta_tilt_end
-            theta_tilt(drginxsub)= b(drginxsub+startix-1)*lama2*pfl1(drginxsub+startix-1)/ theta_drg_norm
-            ENDDO
-            !theta_tilt(theta_tilt_start: theta_tilt_end)= b(drgstartinx: drgendinx)/ theta_drg_norm
-        	ENDDO
-
-         
          ALLOCATE(s(bs(g)))
          s = vl(startix:endix)
-         !CALL softthresh(s, lama*pfl1(startix:endix), bs(g))
-         !CALL softthresh(s, lama*pfl1(startix:endix)+ lama*pfl1* theta_tilt, bs(g))
-         
-         CALL softthresh(s, lama3*pfl1(startix:endix)+ theta_tilt, bs(g))
-         snorm = SQRT(DOT_PRODUCT(s,s))
+         CALL hier_block_stat(bs(g), s, pfl1(startix:endix), b(startix:endix), &
+              lama2, lama3, pf(g), cn_s(g), cn_e(g), cn, drgix, drgiy, startix, snorm)
          ga(g) = snorm
          IF(ga(g) > pf(g)*lama1 ) THEN
             is_in_E_set(g) = 1
             violation = 1
          ENDIF
          DEALLOCATE(s)
-         DEALLOCATE(theta_tilt)
       ENDDO
       RETURN
    END SUBROUTINE kkt_check
@@ -128,7 +151,7 @@ MODULE sgl_subfuns
       s = s*t_for_sg + b(startix:endix)
       
       s_endinx = endix-startix+1
-      CALL softthresh(s(2:s_endinx), lama3*t_for_sg*pfl1, bsg-1)
+      CALL softthresh(s(2:s_endinx), lama3*t_for_sg*pfl1(2:bsg), bsg-1)
       
       DO i = startsubgp, endsubgp
       subgp_ix = drgix(i) - drgix(startsubgp) +2
@@ -217,45 +240,13 @@ MODULE sgl_subfuns
             startix = ix(g)
             endix = iy(g)
             
-            ALLOCATE(theta_tilt (bs(g)))
-
-
-            
-            startdrg=cn_s(g)
-            enddrg=cn_e(g)
-            theta_tilt=b(startix:endix)
-            !theta_tilt(1)= SIGN(b(startix)/b(startix), b(startix))-lama*pfl1(1)
-            theta_tilt(1)=0
-          	DO drginx =  startdrg, enddrg
-          		drgstartinx=drgix(drginx)
-          		drgendinx=drgiy(drginx)
-              theta_drg_norm= SQRT(DOT_PRODUCT(b(drgstartinx: drgendinx), b(drgstartinx: drgendinx)))
-              theta_tilt_start= drgstartinx- startix+1
-              theta_tilt_end= drgendinx- startix+1
-              
-              
-               DO drginxsub = theta_tilt_start, theta_tilt_end
-                theta_tilt(drginxsub)= b(drginxsub+startix-1)*lama2*pfl1(drginxsub+startix-1)/ theta_drg_norm
-                ENDDO
-                !theta_tilt(theta_tilt_start: theta_tilt_end)= b(drgstartinx: drgendinx)/ theta_drg_norm
-              
-          	ENDDO
-
-            
-            
-            
             ALLOCATE(s(bs(g)))
             s = MATMUL(r, x(:,startix:endix)) / nobs
             vl(startix:endix) = s
-            CALL softthresh(s, lama3*pfl1(startix:endix)+ theta_tilt, bs(g))
-            
-            !CALL softthresh(s, lama*pfl1(startix:endix)+ lama*pfl1* theta_tilt, bs(g))
-            !CALL softthresh(s, lama*pfl1(startix:endix), bs(g))
-            
-            snorm = SQRT(dot_PRODUCT(s,s))
+            CALL hier_block_stat(bs(g), s, pfl1(startix:endix), b(startix:endix), &
+                 lama2, lama3, pf(g), cn_s(g), cn_e(g), cn, drgix, drgiy, startix, snorm)
             ga(g) = snorm
             DEALLOCATE(s)
-            DEALLOCATE(theta_tilt)
                      
             IF (is_in_E_set(g) .EQ. 1) CYCLE
             IF (ga(g) > pf(g)*lama1) THEN
@@ -309,7 +300,7 @@ MODULE sgl_subfuns
       
       
       s_endinx = endix-startix+1
-      CALL softthresh(s(2:s_endinx), lama3*t_for_sg*pfl1, bsg-1)
+      CALL softthresh(s(2:s_endinx), lama3*t_for_sg*pfl1(2:bsg), bsg-1)
       
       
       
@@ -400,41 +391,14 @@ MODULE sgl_subfuns
             startix = ix(g)
             endix = iy(g)
             ALLOCATE(s(bs(g)))
-            
-            startdrg=cn_s(g)
-            enddrg=cn_e(g)
-            theta_tilt=b(startix:endix)
-            !theta_tilt(1)= SIGN(b(startix)/b(startix), b(startix))-lama*pfl1(1)
-            theta_tilt(1)=0
-          	DO drginx =  startdrg, enddrg
-          		drgstartinx=drgix(drginx)
-          		drgendinx=drgiy(drginx)
-              theta_drg_norm= SQRT(DOT_PRODUCT(b(drgstartinx: drgendinx), b(drgstartinx: drgendinx)))
-              theta_tilt_start= drgstartinx- startix+1
-              theta_tilt_end= drgendinx- startix+1
-              
-              
-              DO drginxsub = theta_tilt_start, theta_tilt_end
-                theta_tilt(drginxsub)= b(drginxsub+startix-1)*lama2*pfl1(drginxsub+startix-1)/ theta_drg_norm
-              ENDDO
-          	ENDDO
-
-
-
-
             s = 0.0D0
             CALL spatx(x, xidx, xcptr, nobs, nvars, nnz, r, s, startix, endix)
-            s= s / nobs
-            
-            !vl(startix:endix) = s / nobs
+            s = s / nobs
             vl(startix:endix) = s
-            ! CALL softthresh(s, lama * pfl1(startix:endix), bs(g))
-            CALL softthresh(s, lama3*pfl1(startix:endix)+ theta_tilt, bs(g))
-            snorm = SQRT(dot_PRODUCT(s,s))
-            ! print *, "kkt snorm = ", snorm
+            CALL hier_block_stat(bs(g), s, pfl1(startix:endix), b(startix:endix), &
+                 lama2, lama3, pf(g), cn_s(g), cn_e(g), cn, drgix, drgiy, startix, snorm)
             ga(g) = snorm
             DEALLOCATE(s)
-            DEALLOCATE(theta_tilt)
             
             
             IF(is_in_E_set(g) .EQ. 1) CYCLE

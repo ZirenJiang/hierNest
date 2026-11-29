@@ -19,6 +19,7 @@
 #' @seealso [cv.sparsegl()] and [predict.cv.sparsegl()].
 #' @method coef cv.sparsegl
 
+#' @export
 coef.cv.sparsegl <- function(object, s = c("lambda.1se", "lambda.min"), ...) {
   rlang::check_dots_empty()
   if (!(is.numeric(s) || is.character(s)))

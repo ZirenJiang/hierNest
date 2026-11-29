@@ -218,6 +218,11 @@ overlapping_gl <- function(
     asparse2=sample_alpha2
     
   }
+  # asparse1/asparse2 are indexed per-lambda inside the Fortran solvers;
+  # recycle them so scalar inputs do not cause out-of-bounds reads
+  asparse1 <- rep_len(as.double(asparse1), nlam)
+  asparse2 <- rep_len(as.double(asparse2), nlam)
+
   if (fam$check == "char") {
     family <- match.arg(family)
     if (!is.null(weights)) {

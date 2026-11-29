@@ -1,4 +1,5 @@
 
+#' @export
 plot.sparsegl <- function(x,
                           y_axis = c("coef", "group"),
                           x_axis = c("lambda", "penalty"),

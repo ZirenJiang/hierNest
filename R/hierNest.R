@@ -213,7 +213,9 @@ hierNest = function(x, y,
       res$hier.info = hier_info
       
       
-      class(res) = "hierNest"
+      # prepend (not replace) so predict()/plot() dispatch on the underlying
+      # "logitspgl"/"sparsegl" classes still works (predict_hierNest relies on it)
+      class(res) = c("hierNest", class(res))
       
       return(res)
       
