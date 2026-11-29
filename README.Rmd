@@ -18,6 +18,22 @@ library(plotly)
 
 The `hierNest` package allows for the fitting of penalized GLMs with covariate effects that vary by discrete and hierarchically-organized groups. The methodology allows for the shrinkage of group-specific models to a global model or to higher level groups. For example, if groups are defined based on primary diagnoses and then diagnoses are organized into body systems, `hierNest` will allow models to vary for each diagnosis or could be collapsed via penalization to body-system specific models or fully to a global model in common for all groups, all on a variable-by-variable basis.
 
+## Installation
+
+The version on CRAN is 1.0.2:
+
+``` r
+install.packages("hierNest")
+```
+
+Version 1.0.4 corrects errors in the solver of the overlapping group lasso (see `NEWS.md`) and is
+available from GitHub:
+
+``` r
+# install.packages("remotes")
+remotes::install_github("ZirenJiang/hierNest")
+```
+
 ## Example
 
 Load the package and an example dataset
